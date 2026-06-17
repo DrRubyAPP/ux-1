@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrRuby — UX Prototype: Is This Worth It?</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #111;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 32px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.phone {
+  width: 375px;
+  min-height: 780px;
+  background: #0a0a0a;
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #2a2a2a, 0 32px 80px rgba(0,0,0,0.8);
+  display: flex;
+  flex-direction: column;
+}
+
+.statusbar {
+  padding: 14px 28px 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px; font-weight: 600; color: #888;
+  flex-shrink: 0;
+}
+
+.nav {
+  padding: 12px 24px 10px;
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0;
+}
+.nav-back {
+  width: 32px; height: 32px;
+  border-radius: 50%; background: #1a1a1a;
+  border: none; color: #888; font-size: 16px;
+  cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+}
+.nav-title { font-size: 13px; font-weight: 700; color: #e8c97a; letter-spacing: 0.05em; }
+
+.screens { flex: 1; position: relative; overflow: hidden; }
+.screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  padding: 8px 20px 32px;
+  overflow-y: auto;
+  opacity: 0; pointer-events: none;
+  transform: translateX(30px);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.screen.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+.screen.exit   { opacity: 0; transform: translateX(-30px); }
+.screen::-webkit-scrollbar { width: 3px; }
+.screen::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+
+/* HOME */
+.greeting { margin: 24px 0 6px; font-size: 13px; color: #555; font-weight: 600; }
+.greeting-name {
+  font-size: 22px; font-weight: 800; color: #f0f0f0;
+  margin-bottom: 28px; line-height: 1.25;
+}
+.greeting-name span { color: #e8c97a; }
+.help-label {
+  font-size: 11px; font-weight: 700; color: #444;
+  text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;
+}
+.trigger-btn {
+  width: 100%; background: #111; border: 1px solid #1e1e1e;
+  border-radius: 16px; padding: 18px 20px;
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer; text-align: left;
+  transition: all 0.2s; margin-bottom: 10px;
+}
+.trigger-btn:hover, .trigger-btn.highlight {
+  background: #0f0c00; border-color: #e8c97a;
+}
+.trigger-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.trigger-text { flex: 1; }
+.trigger-title { font-size: 15px; font-weight: 700; color: #e8e8e8; margin-bottom: 3px; }
+.trigger-sub { font-size: 12px; color: #555; line-height: 1.4; }
+.trigger-arrow { color: #e8c97a; font-size: 18px; }
+
+/* QUESTION SCREEN */
+.section-label {
+  font-size: 11px; font-weight: 700; color: #444;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin: 20px 0 10px;
+}
+.section-label:first-child { margin-top: 16px; }
+
+.chat-bubble-dr { display: flex; gap: 10px; margin-bottom: 20px; }
+.dr-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, #e8c97a, #c8a040);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #000;
+}
+.bubble {
+  background: #161616; border: 1px solid #1e1e1e;
+  border-radius: 0 16px 16px 16px;
+  padding: 14px 16px; font-size: 14px; color: #d0d0d0;
+  line-height: 1.6; max-width: 280px;
+}
+
+/* Supplement chips */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.chip {
+  padding: 9px 16px; border-radius: 20px;
+  border: 1px solid #1e1e1e; background: #111;
+  font-size: 13px; font-weight: 600; color: #888;
+  cursor: pointer; transition: all 0.18s;
+}
+.chip:hover, .chip.selected {
+  border-color: #e8c97a; background: #0f0d00; color: #e8c97a;
+}
+
+/* Duration buttons */
+.dur-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.dur-btn {
+  padding: 12px 10px; border-radius: 12px;
+  border: 1px solid #1e1e1e; background: #111;
+  font-size: 12px; font-weight: 600; color: #888;
+  cursor: pointer; text-align: center; transition: all 0.18s;
+}
+.dur-btn:hover, .dur-btn.selected {
+  border-color: #4fc3f7; background: #031520; color: #4fc3f7;
+}
+
+.next-btn {
+  width: 100%; background: #e8c97a; color: #000;
+  border: none; border-radius: 14px;
+  padding: 16px; font-size: 15px; font-weight: 800;
+  cursor: pointer; margin-top: 24px;
+  display: none; transition: opacity 0.2s;
+}
+.next-btn.visible { display: block; }
+
+/* LOADING */
+.loading-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 500px; gap: 20px;
+}
+.loading-ring {
+  width: 56px; height: 56px;
+  border: 2px solid #1e1e1e;
+  border-top-color: #4fc3f7;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-msg { font-size: 14px; color: #555; text-align: center; line-height: 1.7; }
+.loading-msg strong { color: #888; display: block; }
+.pill {
+  display: inline-block;
+  background: #111; border: 1px solid #1e1e1e;
+  border-radius: 20px; padding: 6px 12px;
+  font-size: 11px; color: #555; font-weight: 600;
+  animation: fadeIn 0.5s ease forwards; opacity: 0;
+  margin: 3px;
+}
+.pill:nth-child(1) { animation-delay: 0.3s; }
+.pill:nth-child(2) { animation-delay: 0.8s; }
+.pill:nth-child(3) { animation-delay: 1.3s; }
+@keyframes fadeIn { to { opacity: 1; color: #888; } }
+
+/* ANSWER */
+.verdict-banner {
+  border-radius: 16px; padding: 18px 20px;
+  margin-bottom: 16px; display: flex; align-items: center; gap: 14px;
+}
+.verdict-banner.continue { background: #051a12; border: 1.5px solid #1a9970; }
+.verdict-banner.stop     { background: #1a0505; border: 1.5px solid #b71c1c; }
+.verdict-banner.partial  { background: #0f0d00; border: 1.5px solid #c8a040; }
+.verdict-icon { font-size: 28px; flex-shrink: 0; }
+.verdict-text {}
+.verdict-label {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 4px;
+}
+.verdict-banner.continue .verdict-label { color: #26d1a0; }
+.verdict-banner.stop     .verdict-label { color: #ef5350; }
+.verdict-banner.partial  .verdict-label { color: #e8c97a; }
+.verdict-main { font-size: 16px; font-weight: 800; color: #f0f0f0; line-height: 1.3; }
+
+.metric-row {
+  background: #111; border: 1px solid #1e1e1e;
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 8px;
+}
+.metric-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.metric-body { flex: 1; }
+.metric-label {
+  font-size: 11px; color: #555; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;
+}
+.metric-value { font-size: 15px; font-weight: 800; color: #e8e8e8; }
+.metric-delta { font-size: 11px; margin-top: 1px; }
+.tag-good    { color: #26d1a0; }
+.tag-flat    { color: #888; }
+.tag-bad     { color: #ef5350; }
+
+/* Mini bar chart */
+.bar-wrap { display: flex; gap: 3px; align-items: flex-end; height: 28px; margin-top: 4px; }
+.bar {
+  flex: 1; border-radius: 3px 3px 0 0;
+  background: #1e1e1e;
+}
+.bar.lit { background: #26d1a0; }
+.bar.dim { background: #ef5350; opacity: 0.4; }
+
+.explanation {
+  background: #0d0d0d; border: 1px solid #1a1a1a;
+  border-radius: 14px; padding: 16px;
+  font-size: 13px; color: #909090; line-height: 1.7;
+  margin: 12px 0;
+}
+.explanation strong { color: #c8c8c8; }
+
+.save-card {
+  background: #051a12; border: 1.5px solid #0d3320;
+  border-radius: 14px; padding: 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-bottom: 10px;
+}
+.save-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.save-text { font-size: 13px; color: #5ee8c0; line-height: 1.5; }
+.save-text strong { color: #26d1a0; font-size: 14px; }
+
+.stop-card {
+  background: #1a0505; border: 1.5px solid #3a0a0a;
+  border-radius: 14px; padding: 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-bottom: 10px;
+}
+.stop-text { font-size: 13px; color: #f47b79; line-height: 1.5; }
+.stop-text strong { color: #ef5350; font-size: 14px; }
+
+.action-card {
+  background: #0f0d00; border: 1.5px solid #2a2000;
+  border-radius: 14px; padding: 16px; margin-bottom: 10px;
+}
+.action-label {
+  font-size: 10px; font-weight: 800; color: #e8c97a;
+  text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+}
+.action-text { font-size: 14px; color: #d0c080; line-height: 1.5; }
+
+/* Scenario toggle */
+.scenario-toggle {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.st-btn {
+  background: #1a1a1a; border: 1px solid #2a2a2a;
+  border-radius: 10px; padding: 8px 14px;
+  font-size: 11px; color: #888; cursor: pointer;
+  transition: all 0.2s; white-space: nowrap;
+}
+.st-btn.active { background: #0f0d00; border-color: #e8c97a; color: #e8c97a; }
+.st-btn:hover { color: #ccc; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span>●●●</span>
+  </div>
+  <div class="nav">
+    <button class="nav-back" id="backBtn" onclick="goBack()">←</button>
+    <div class="nav-title">DrRuby</div>
+  </div>
+
+  <div class="screens">
+
+    <!-- S0: HOME -->
+    <div class="screen active" id="s0">
+      <div class="greeting">Good morning,</div>
+      <div class="greeting-name">Ruby<br><span>How can I help you today?</span></div>
+      <div class="help-label">What's on your mind</div>
+
+      <button class="trigger-btn" onclick="goTo(0,1)">
+        <div class="trigger-icon" style="background:#1a0f00">🪞</div>
+        <div class="trigger-text">
+          <div class="trigger-title">My skin changed</div>
+          <div class="trigger-sub">Something looks or feels different lately</div>
+        </div>
+        <span class="trigger-arrow" style="color:#333">›</span>
+      </button>
+
+      <button class="trigger-btn highlight" onclick="goTo(0,1)">
+        <div class="trigger-icon" style="background:#031520">💊</div>
+        <div class="trigger-text">
+          <div class="trigger-title">Is this worth it?</div>
+          <div class="trigger-sub">Check if a supplement or product is helping you</div>
+        </div>
+        <span class="trigger-arrow">›</span>
+      </button>
+
+      <button class="trigger-btn" onclick="goTo(0,1)">
+        <div class="trigger-icon" style="background:#100a1a">🌡</div>
+        <div class="trigger-text">
+          <div class="trigger-title">I feel different</div>
+          <div class="trigger-sub">Energy, sleep, mood, hormonal changes</div>
+        </div>
+        <span class="trigger-arrow" style="color:#333">›</span>
+      </button>
+    </div>
+
+    <!-- S1: QUESTION -->
+    <div class="screen" id="s1">
+      <div style="height:16px"></div>
+      <div class="chat-bubble-dr">
+        <div class="dr-avatar">R</div>
+        <div class="bubble">What are you taking, and how long have you been on it?</div>
+      </div>
+
+      <div class="section-label">What are you evaluating?</div>
+      <div class="chip-row" id="suppChips">
+        <div class="chip" onclick="selectChip(this,'supp')">NMN</div>
+        <div class="chip" onclick="selectChip(this,'supp')">Collagen</div>
+        <div class="chip" onclick="selectChip(this,'supp')">Vitamin D</div>
+        <div class="chip" onclick="selectChip(this,'supp')">Magnesium</div>
+        <div class="chip" onclick="selectChip(this,'supp')">Omega-3</div>
+        <div class="chip" onclick="selectChip(this,'supp')">Other</div>
+      </div>
+
+      <div class="section-label" style="margin-top:24px">How long have you been taking it?</div>
+      <div class="dur-row" id="durBtns">
+        <div class="dur-btn" onclick="selectDur(this)">Less than 2 weeks</div>
+        <div class="dur-btn" onclick="selectDur(this)">2–4 weeks</div>
+        <div class="dur-btn" onclick="selectDur(this)">1–2 months</div>
+        <div class="dur-btn" onclick="selectDur(this)">3+ months</div>
+      </div>
+
+      <button class="next-btn" id="nextBtn" onclick="goTo(1,2)">
+        Analyze my data →
+      </button>
+    </div>
+
+    <!-- S2: LOADING -->
+    <div class="screen" id="s2">
+      <div class="loading-wrap">
+        <div class="loading-ring"></div>
+        <div class="loading-msg">
+          <strong>Checking your biomarkers…</strong>
+          Comparing before and after you started
+        </div>
+        <div>
+          <div class="pill">Skin barrier score</div>
+          <div class="pill">Sleep depth</div>
+          <div class="pill">HRV trend</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- S3A: ANSWER — Collagen / partial win -->
+    <div class="screen" id="s3a">
+      <div style="height:12px"></div>
+
+      <div class="verdict-banner partial">
+        <div class="verdict-icon">📊</div>
+        <div class="verdict-text">
+          <div class="verdict-label">Verdict · Collagen · 8 weeks</div>
+          <div class="verdict-main">It's working for skin.<br>Not for sleep.</div>
+        </div>
+      </div>
+
+      <!-- Metric: skin good -->
+      <div class="metric-row">
+        <div class="metric-icon" style="background:#051a12">🪞</div>
+        <div class="metric-body">
+          <div class="metric-label">Skin Barrier Score</div>
+          <div class="metric-value">+9 pts <span style="font-size:12px;color:#555">over 8 weeks</span></div>
+          <div class="metric-delta tag-good">↑ Improving steadily since week 3</div>
+          <div class="bar-wrap">
+            <div class="bar" style="height:35%"></div>
+            <div class="bar" style="height:40%"></div>
+            <div class="bar" style="height:45%"></div>
+            <div class="bar lit" style="height:55%"></div>
+            <div class="bar lit" style="height:65%"></div>
+            <div class="bar lit" style="height:72%"></div>
+            <div class="bar lit" style="height:78%"></div>
+            <div class="bar lit" style="height:85%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metric: sleep flat -->
+      <div class="metric-row">
+        <div class="metric-icon" style="background:#111">😴</div>
+        <div class="metric-body">
+          <div class="metric-label">Sleep Quality</div>
+          <div class="metric-value">No change</div>
+          <div class="metric-delta tag-flat">→ Flat across the same 8 weeks</div>
+          <div class="bar-wrap">
+            <div class="bar" style="height:60%"></div>
+            <div class="bar" style="height:58%"></div>
+            <div class="bar" style="height:62%"></div>
+            <div class="bar" style="height:59%"></div>
+            <div class="bar" style="height:61%"></div>
+            <div class="bar" style="height:60%"></div>
+            <div class="bar" style="height:58%"></div>
+            <div class="bar" style="height:60%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="explanation">
+        Collagen is doing one job — supporting your skin barrier. That's what the data shows.
+        But if you started taking it hoping to sleep better, <strong>that's not what collagen does.</strong>
+        Sleep quality at your current baseline is driven by different signals — cortisol and HRV patterns
+        suggest the sleep issue is still unresolved and needs a different approach.
+      </div>
+
+      <div class="save-card">
+        <div class="save-icon">✅</div>
+        <div class="save-text">
+          <strong>Keep taking it — for the right reason.</strong><br>
+          Skin barrier improvement is real. But don't buy a premium collagen upgrade expecting sleep benefits. That's not where your money should go next.
+        </div>
+      </div>
+
+      <div class="action-card">
+        <div class="action-label">What to try instead for sleep</div>
+        <div class="action-text">Your HRV suggests your nervous system isn't recovering well at night. Magnesium glycinate at 200mg before bed has a plausible mechanism and is worth a 4-week trial — it's also cheap to test.</div>
+      </div>
+    </div>
+
+    <!-- S3B: ANSWER — NMN / stop -->
+    <div class="screen" id="s3b">
+      <div style="height:12px"></div>
+
+      <div class="verdict-banner stop">
+        <div class="verdict-icon">🛑</div>
+        <div class="verdict-text">
+          <div class="verdict-label">Verdict · NMN · 10 weeks</div>
+          <div class="verdict-main">No signal in your data.<br>Pause and save the money.</div>
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-icon" style="background:#111">❤️</div>
+        <div class="metric-body">
+          <div class="metric-label">HRV (Recovery Marker)</div>
+          <div class="metric-value">38 ms <span style="font-size:12px;color:#555">avg</span></div>
+          <div class="metric-delta tag-flat">→ No meaningful change in 10 weeks</div>
+          <div class="bar-wrap">
+            <div class="bar" style="height:55%"></div>
+            <div class="bar" style="height:52%"></div>
+            <div class="bar dim" style="height:50%"></div>
+            <div class="bar dim" style="height:53%"></div>
+            <div class="bar dim" style="height:51%"></div>
+            <div class="bar dim" style="height:54%"></div>
+            <div class="bar dim" style="height:52%"></div>
+            <div class="bar dim" style="height:50%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-icon" style="background:#111">⚡️</div>
+        <div class="metric-body">
+          <div class="metric-label">Activity Energy Score</div>
+          <div class="metric-value">No change</div>
+          <div class="metric-delta tag-flat">→ Same pattern as before you started</div>
+        </div>
+      </div>
+
+      <div class="explanation">
+        NMN raises NAD+ levels in some people — the science is real. But whether that translates
+        to measurable improvement in <strong>your specific body</strong> is another question.
+        After 10 weeks, your HRV, energy, and recovery patterns are unchanged. That's meaningful.
+        The effect, if any, is below what your body is expressing in data.
+      </div>
+
+      <div class="stop-card">
+        <div class="save-icon" style="font-size:22px;flex-shrink:0">🛑</div>
+        <div class="stop-text">
+          <strong>Pause for 8 weeks.</strong><br>
+          If NMN was working, you'd expect to see it in HRV or recovery by now. Pausing lets you see if anything shifts — that itself is information. At $120/month, it's not cheap to continue without a signal.
+        </div>
+      </div>
+
+      <div class="action-card">
+        <div class="action-label">What might actually move your numbers</div>
+        <div class="action-text">Your biggest current suppressor of NAD metabolism appears to be chronic sleep fragmentation — not a deficiency NMN can fix directly. Addressing the sleep root is likely to do more than any supplement at this stage.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Scenario switcher -->
+<div class="scenario-toggle">
+  <div style="font-size:10px;color:#444;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;text-align:right">Scenarios</div>
+  <button class="st-btn active" id="tb-col" onclick="setScenario('collagen')">💊 Collagen → Partial win</button>
+  <button class="st-btn" id="tb-nmn" onclick="setScenario('nmn')">🛑 NMN → Stop</button>
+</div>
+
+<script>
+let current = 's0';
+let suppSelected = false;
+let durSelected  = false;
+let scenario     = 'collagen';
+let loadTimer    = null;
+
+function goTo(from, to) {
+  const curr = document.getElementById('s' + from);
+  const next = document.getElementById('s' + to);
+  if (!next) return;
+
+  curr.classList.remove('active');
+  curr.classList.add('exit');
+  setTimeout(() => curr.classList.remove('exit'), 400);
+
+  next.classList.add('active');
+  current = 's' + to;
+
+  document.getElementById('backBtn').style.display =
+    current === 's0' ? 'none' : 'flex';
+
+  // Loading → answer
+  if (to === 2) {
+    clearTimeout(loadTimer);
+    document.querySelectorAll('.pill').forEach(p => {
+      p.style.animation = 'none';
+      p.offsetHeight;
+      p.style.animation = '';
+    });
+    const dest = scenario === 'collagen' ? '3a' : '3b';
+    loadTimer = setTimeout(() => {
+      const loading = document.getElementById('s2');
+      const answer  = document.getElementById('s' + dest);
+      loading.classList.remove('active'); loading.classList.add('exit');
+      setTimeout(() => loading.classList.remove('exit'), 400);
+      answer.classList.add('active');
+      current = 's' + dest;
+    }, 2600);
+  }
+}
+
+function goBack() {
+  // always back to home for simplicity
+  ['s0','s1','s2','s3a','s3b'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','exit');
+  });
+  document.getElementById('s0').classList.add('active');
+  current = 's0';
+  document.getElementById('backBtn').style.display = 'none';
+}
+
+function selectChip(el, group) {
+  document.querySelectorAll('#suppChips .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  suppSelected = true;
+  checkReady();
+}
+function selectDur(el) {
+  document.querySelectorAll('#durBtns .dur-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  durSelected = true;
+  checkReady();
+}
+function checkReady() {
+  const btn = document.getElementById('nextBtn');
+  if (suppSelected && durSelected) btn.classList.add('visible');
+}
+
+function setScenario(s) {
+  scenario = s;
+  document.getElementById('tb-col').classList.toggle('active', s === 'collagen');
+  document.getElementById('tb-nmn').classList.toggle('active', s === 'nmn');
+  // Reset to s1 so user can see the flow
+  ['s0','s1','s2','s3a','s3b'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','exit');
+  });
+  document.getElementById('s1').classList.add('active');
+  current = 's1';
+  document.getElementById('backBtn').style.display = 'flex';
+}
+</script>
+</body>
+</html>
